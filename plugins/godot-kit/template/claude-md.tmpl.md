@@ -127,5 +127,5 @@ When you hit an "ask first" item mid-task, finish everything else, then ask once
 
 ## Working style: pair mode
 
-The developer writes the core logic himself. For new systems in `{{core_dir}}`, propose the design, write the failing tests and typed stubs, and explain what's left to implement. Write the full implementation only when told to "drive". Tools, tests, scenarios, scene plumbing and bug fixes are always fine to do in full.
+The developer writes the core logic themselves. For new systems in `{{core_dir}}`, propose the design, write the failing tests and typed stubs, and explain what's left to implement. Write the full implementation only when told to "drive". Tools, tests, scenarios, scene plumbing and bug fixes are always fine to do in full.
 {{/if}}

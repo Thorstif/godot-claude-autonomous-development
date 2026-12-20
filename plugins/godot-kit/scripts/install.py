@@ -436,8 +436,9 @@ def build_config(args: argparse.Namespace, root: Path) -> dict:
         "export": {"preset": preset, "output": output},
         "smoke": {"scene_roots": ["res://"], "exclude_dirs": [], "skip": [], "run_frames": 10},
         "scenarios": {"resolution": "1280x720"},
-        "review": {"claude_commits": args.review or ("off" if jam else "block"),
-                   "human_commits": args.human_review or ("off" if jam else "advise"),
+        # Review costs tokens on every commit, so it's opt-in for every profile.
+        "review": {"claude_commits": args.review or "off",
+                   "human_commits": args.human_review or "off",
                    "model": "sonnet"},
         "gates": {"stop": "check" if jam else "check+test"},
         "collaboration": args.collaboration,
@@ -517,7 +518,7 @@ def cmd_update(args: argparse.Namespace) -> None:
     plan = Plan(root, args.dry_run)
     hashes = write_managed(plan, cfg, manifest, args.force)
     block_hash = merge_claude_md(plan, cfg, manifest, args.force)
-    write_seeded(plan, seeded_files(cfg, False, False), report_existing=False)
+    write_seeded(plan, seeded_files(cfg, False, args.devcontainer), report_existing=False)
     merge_project_godot(plan, cfg)
     merge_gitignore(plan)
     merge_settings(plan, cfg)
@@ -567,8 +568,8 @@ def main() -> None:
     init.add_argument("--native-build", default="", help="shell command that builds the native code")
     init.add_argument("--native-test", default="", help="shell command that runs native tests")
     init.add_argument("--collaboration", choices=["drive", "pair"], default="drive")
-    init.add_argument("--review", choices=["block", "off"], help="review Claude's commits (default: block; jam: off)")
-    init.add_argument("--human-review", choices=["advise", "block", "off"], help="review your commits (default: advise; jam: off)")
+    init.add_argument("--review", choices=["block", "off"], help="review Claude's commits with a second Claude session (default: off)")
+    init.add_argument("--human-review", choices=["advise", "block", "off"], help="review your own commits in a git pre-commit hook (default: off)")
     init.add_argument("--examples", dest="examples", action="store_true", default=None)
     init.add_argument("--no-examples", dest="examples", action="store_false")
     init.add_argument("--devcontainer", action="store_true", help="add a devcontainer for unattended runs")
@@ -578,6 +579,7 @@ def main() -> None:
     update = sub.add_parser("update", help="refresh kit files to this plugin version")
     update.add_argument("--project", default=".")
     update.add_argument("--force", action="store_true", help="replace kit files you edited (yours kept as .kit-old)")
+    update.add_argument("--devcontainer", action="store_true", help="also add .devcontainer/ if it isn't there")
     update.add_argument("--dry-run", action="store_true")
     update.set_defaults(func=cmd_update)
 

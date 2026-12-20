@@ -4,9 +4,9 @@ A Claude Code plugin that gives any Godot 4.5+ project a setup where Claude can 
 
 - **Headless loop:** parse check with typing enforced as an error, GUT unit tests, and Web/desktop/mobile export, all from `tools/gk/`.
 - **Eyes:** scripted play-throughs that save a screenshot, the game's `debug_state()` and every engine error per step. A smoke scenario loads every scene. A dev bridge drives a running game, and a labelled A1–L8 grid overlay names screen regions.
-- **Hooks:** every edited `.gd`, `.tscn` or `.tres` file is checked immediately. Claude can't finish a turn with failing checks or tests (or a broken native build). A separate reviewer checks each commit Claude makes against a project rubric.
+- **Hooks:** every edited `.gd`, `.tscn` or `.tres` file is checked immediately. Claude can't finish a turn with failing checks or tests (or a broken native build). Optionally, a separate reviewer checks each commit Claude makes against a project rubric. It's off by default because it costs tokens on every commit. Turn it on with `review.claude_commits: "block"`, then run `/godot-kit:update`.
 - **Rules:** a strict, profile-aware block in `CLAUDE.md`, plus permissions that keep Claude out of the kit's own files and vendored addons.
-- **Profiles:** `game` (full), `jam` (fast, light gates), `addon` (the product is one addon). Each can be 2D or 3D, target web/desktop/mobile, and add native C++ (GDExtension or an engine module).
+- **Profiles:** `game` (full: checks and unit tests gate every turn), `jam` (fast: only the parse check gates, Claude may tune gameplay), `addon` (the product is one addon). Commit review is a separate choice from the profile. Each can be 2D or 3D, target web/desktop/mobile, and add native C++ (GDExtension or an engine module).
 
 ## Install
 
@@ -55,7 +55,7 @@ The project's settings. Edit them, then run `/godot-kit:update` to re-render the
 | `native.{enabled,kind,paths,build,test}` | Native C++: shell commands for build and tests, run by the Stop hook when native files change |
 | `export.{preset,output}` | Default for `tools/gk/export.sh` |
 | `smoke.{scene_roots,exclude_dirs,skip,run_frames}` | What the smoke scenario loads |
-| `review.{claude_commits,human_commits,model}` | `block`/`off` for Claude's commits; `advise`/`block`/`off` for yours (git hook); reviewer model |
+| `review.{claude_commits,human_commits,model}` | `block`/`off` for Claude's commits; `advise`/`block`/`off` for yours (git hook); reviewer model. Both default to `off`. After changing either one, run `/godot-kit:update`. It enables the git hook and adds the review rules to `CLAUDE.md` |
 | `gates.stop` | What must pass before Claude finishes a turn: `check+test`, `check` or `off` |
 | `collaboration` | `drive` (Claude implements) or `pair` (Claude writes tests and stubs for core logic, you implement) |
 

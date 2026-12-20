@@ -3,7 +3,7 @@ name: update
 description: Update a godot-kit project's kit files (runner, tools, hooks' scripts, rubric, CLAUDE.md block) to the installed plugin version, or re-render them after .godot-kit.json changed. Use when the session says the kit is outdated, or the user asks to update the kit.
 ---
 
-1. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install.py" update --project . --dry-run` and summarize what would change in a few lines.
+1. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install.py" update --project . --dry-run` and summarize what would change in a few lines. If the user asked for a devcontainer, add `--devcontainer` to both runs. It adds `.devcontainer/` if that folder is missing.
 2. Run it again without `--dry-run`.
 3. **Conflicts** are kit files someone edited by hand. The kit's new version sits next to each as `<file>.kit-new` (for the CLAUDE.md block: `.godot-kit/CLAUDE-block.kit-new.md`). For each one:
    - Show the user a short diff (`diff -u <file> <file>.kit-new`) and what the local edit seems to be for.
