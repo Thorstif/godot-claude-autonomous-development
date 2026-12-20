@@ -1,0 +1,16 @@
+{
+  "name": "{{project_slug}}",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "args": { "GODOT_VERSION": "{{godot_semver}}", "INSTALL_EXPORT_TEMPLATES": "1" }
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
+  "remoteUser": "vscode",
+  "containerEnv": { "GODOT": "godot" },
+  "mounts": [
+    "source={{project_slug}}-claude-config-${devcontainerId},target=/home/vscode/.claude,type=volume"
+  ],
+  "postCreateCommand": "curl -fsSL https://claude.ai/install.sh | bash && git config core.hooksPath .githooks && (godot --headless --path . --import || true)"
+}

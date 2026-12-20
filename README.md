@@ -1,0 +1,70 @@
+# godot-kit
+
+A Claude Code plugin that gives any Godot 4.5+ project a setup where Claude can build, test and *look at* the game from the command line, and can't quietly cut corners.
+
+- **Headless loop:** parse check with typing enforced as an error, GUT unit tests, and Web/desktop/mobile export, all from `tools/gk/`.
+- **Eyes:** scripted play-throughs that save a screenshot, the game's `debug_state()` and every engine error per step. A smoke scenario loads every scene. A dev bridge drives a running game, and a labelled A1–L8 grid overlay names screen regions.
+- **Hooks:** every edited `.gd`, `.tscn` or `.tres` file is checked immediately. Claude can't finish a turn with failing checks or tests (or a broken native build). A separate reviewer checks each commit Claude makes against a project rubric.
+- **Rules:** a strict, profile-aware block in `CLAUDE.md`, plus permissions that keep Claude out of the kit's own files and vendored addons.
+- **Profiles:** `game` (full), `jam` (fast, light gates), `addon` (the product is one addon). Each can be 2D or 3D, target web/desktop/mobile, and add native C++ (GDExtension or an engine module).
+
+## Install
+
+Push this folder to a GitHub repo (e.g. `you/godot-kit`), then in Claude Code:
+
+```
+/plugin marketplace add you/godot-kit
+/plugin install godot-kit@godot-kit-marketplace
+```
+
+To try it from a local folder without a repo: `claude --plugin-dir ./plugins/godot-kit`.
+
+Requirements where Claude runs: `bash`, `jq`, `python3`, `git` and Godot 4.5+ on PATH (or set `godot_bin`). Optional: `xvfb-run` for screenshots on headless Linux, and `gdtoolkit` for `gdlint`.
+
+## Use
+
+| Command | What it does |
+|---|---|
+| `/godot-kit:init` | Set up the current project. Asks a few questions, installs, then makes everything pass |
+| `/godot-kit:verify` | Full gate: native build, check, tests, smoke, visual scenarios with screenshots looked at |
+| `/godot-kit:scenario <name>` | Write, run or debug a play-through scenario |
+| `/godot-kit:update` | Bring a project's kit files up to the installed plugin version |
+| `/godot-kit:upgrade-godot <version>` | Try a new Godot release on a branch and report what breaks (you run this one; Claude won't start it on its own) |
+| `godot-kit:godot-docs` agent | Checks APIs against the class reference for the pinned version |
+
+The hooks do nothing in folders without `.godot-kit.json`, so the plugin is safe to leave enabled everywhere. In a Godot project that isn't set up yet, Claude suggests `/godot-kit:init` once.
+
+## What lands in a project
+
+| Owner | Files | On `/godot-kit:update` |
+|---|---|---|
+| Kit (managed) | `addons/godot_kit/`, `tools/gk/`, `.githooks/pre-commit`, `.godot-kit/rubric.md`, the marked block in `CLAUDE.md` | Replaced. A file edited by hand is kept, and the new version is written next to it as `.kit-new` |
+| You (seeded once) | `.godot-kit.json`, `.godot-kit/rubric.local.md`, `.gutconfig.json`, `gdlintrc`, examples, `.devcontainer/` | Never touched |
+| Merged | `project.godot` (autoloads, warnings, stretch mode, renderer for web), `.gitignore`, `.claude/settings.json` | Missing entries added; your values never changed |
+
+## `.godot-kit.json`
+
+The project's settings. Edit them, then run `/godot-kit:update` to re-render the CLAUDE.md block and rubric.
+
+| Key | Meaning |
+|---|---|
+| `profile`, `dimension`, `targets` | `game`/`jam`/`addon`; `2d`/`3d`; first target is the default export |
+| `godot_version`, `godot_bin` | Pinned version (every tool warns on mismatch) and the binary to run |
+| `core_dir`, `tests.unit_dir`, `scenarios_dir`, `addon_dir` | Where pure logic, unit tests, scenarios and (addon profile) the addon live |
+| `vendored_addons` | Third-party addons: never checked, never edited by Claude |
+| `native.{enabled,kind,paths,build,test}` | Native C++: shell commands for build and tests, run by the Stop hook when native files change |
+| `export.{preset,output}` | Default for `tools/gk/export.sh` |
+| `smoke.{scene_roots,exclude_dirs,skip,run_frames}` | What the smoke scenario loads |
+| `review.{claude_commits,human_commits,model}` | `block`/`off` for Claude's commits; `advise`/`block`/`off` for yours (git hook); reviewer model |
+| `gates.stop` | What must pass before Claude finishes a turn: `check+test`, `check` or `off` |
+| `collaboration` | `drive` (Claude implements) or `pair` (Claude writes tests and stubs for core logic, you implement) |
+
+## Developing the kit
+
+- Plugin version: `plugins/godot-kit/.claude-plugin/plugin.json`. Bump it on every change you want projects to pick up. Projects on an older version get a nudge to run `/godot-kit:update`.
+- Test changes against a scratch project: `python3 plugins/godot-kit/scripts/install.py init --project /tmp/scratch --godot 4.7.2 --dry-run`.
+- Validate: `claude plugin validate ./plugins/godot-kit` and `claude plugin validate .`.
+
+## Moving an existing setup over
+
+`/godot-kit:init` merges into an existing `CLAUDE.md` and `.claude/settings.json`, but it doesn't know about an older hand-made kit. Before running it, remove the old `tools/*.sh`, `tests/runner/`, `tools/dev/` autoloads and `.claude/hooks/`, and rename `extends Scenario` to `extends GkScenario` in your scenarios. The old autoloads in `project.godot` (`DevBridge`, `DebugGrid`) should go too, since the kit adds `GkDevBridge` and `GkDebugGrid`.

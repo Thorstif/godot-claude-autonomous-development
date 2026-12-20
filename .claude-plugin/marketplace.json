@@ -1,0 +1,14 @@
+{
+  "name": "godot-kit-marketplace",
+  "owner": {
+    "name": "Thor"
+  },
+  "description": "Claude Code tooling for Godot projects.",
+  "plugins": [
+    {
+      "name": "godot-kit",
+      "source": "./plugins/godot-kit",
+      "description": "Claude Code setup for Godot projects: headless checks, GUT tests, scenario screenshots, hooks and commit review."
+    }
+  ]
+}

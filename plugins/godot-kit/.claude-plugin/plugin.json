@@ -1,0 +1,9 @@
+{
+  "name": "godot-kit",
+  "displayName": "Godot Kit",
+  "version": "1.0.0",
+  "description": "Headless test loop, scripted play-throughs with screenshots, edit/stop/commit-review hooks, and a strict CLAUDE.md for Godot 4.5+ projects: games, jams, addons and native C++.",
+  "author": { "name": "Thor" },
+  "license": "MIT",
+  "keywords": ["godot", "gdscript", "gamedev", "testing", "gut", "gdextension"]
+}
