@@ -11,6 +11,9 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 2
 fi
 
+# jq on Windows ends lines with CRLF, and $(...) keeps the \r ("true\r" != "true").
+jq() { command jq "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"; }
+
 # cfg '<jq filter>' [default]  ->  value from .godot-kit.json, or the default
 cfg() {
   local value=""

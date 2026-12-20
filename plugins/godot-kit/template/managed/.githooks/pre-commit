@@ -11,7 +11,7 @@ set -uo pipefail
 
 root="$(git rev-parse --show-toplevel)"
 [[ -x "$root/tools/gk/review_staged.sh" ]] || exit 0
-mode="$(git config --get gk.review || jq -r '.review.human_commits // "advise"' "$root/.godot-kit.json" 2>/dev/null || echo advise)"
+mode="$( { git config --get gk.review || jq -r '.review.human_commits // "advise"' "$root/.godot-kit.json" 2>/dev/null || echo advise; } | tr -d '\r')"
 [[ "$mode" == off ]] && exit 0
 [[ -n "${GK_REVIEWER:-}" ]] && exit 0
 

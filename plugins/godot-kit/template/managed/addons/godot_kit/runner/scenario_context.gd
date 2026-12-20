@@ -130,7 +130,7 @@ func expect(condition: bool, what: String) -> bool:
 
 func expect_eq(actual: Variant, expected: Variant, what: String) -> bool:
 	var same_kind := typeof(actual) == typeof(expected) or (_is_number(actual) and _is_number(expected))
-	var ok := same_kind and actual == expected
+	var ok: bool = same_kind and actual == expected  # Variant == Variant has no static type
 	return expect(ok, "%s (got %s, want %s)" % [what, var_to_str(actual), var_to_str(expected)])
 
 

@@ -11,6 +11,9 @@ CONFIG="$PROJECT/.godot-kit.json"
 [[ -f "$CONFIG" && -d "$PROJECT/tools/gk" ]] || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 
+# jq on Windows ends lines with CRLF, and $(...) keeps the \r ("true\r" != "true").
+jq() { command jq "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"; }
+
 cfg() {
   local value
   value="$(jq -r "($1) // empty" "$CONFIG" 2>/dev/null)"
