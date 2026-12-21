@@ -20,5 +20,30 @@ cfg() {
   printf '%s\n' "${value:-${2:-}}"
 }
 
+# Windows paths come as C:\x, C:/x or (Git Bash) /c/x or /tmp/x. Bring them to C:/x so they compare.
+norm_path() {
+  local p="${1//\\//}"
+  # Git Bash mounts (/tmp, /usr) only cygpath can resolve.
+  [[ "$p" == /* ]] && command -v cygpath >/dev/null 2>&1 && p="$(cygpath -m "$p")"
+  if [[ "$p" =~ ^/([a-zA-Z])(/.*)?$ ]]; then
+    p="${BASH_REMATCH[1]^^}:${BASH_REMATCH[2]:-/}"
+  elif [[ "$p" =~ ^([a-zA-Z]):(.*)$ ]]; then
+    p="${BASH_REMATCH[1]^^}:${BASH_REMATCH[2]}"
+  fi
+  printf '%s' "$p"
+}
+
+# strip_root ROOT PATH -> PATH relative to ROOT if it lies inside it, else PATH normalized.
+# Drive paths compare case-insensitively, as Windows does.
+strip_root() {
+  local root file
+  root="$(norm_path "$1")"; root="${root%/}"
+  file="$(norm_path "$2")"
+  if [[ "$file" == "$root/"* ]] || [[ "$root" =~ ^[A-Z]: && "${file,,}" == "${root,,}/"* ]]; then
+    file="${file:${#root}+1}"
+  fi
+  printf '%s' "$file"
+}
+
 GODOT_BIN="${GODOT:-$(cfg '.godot_bin' godot)}"
 have_godot() { command -v "$GODOT_BIN" >/dev/null 2>&1; }

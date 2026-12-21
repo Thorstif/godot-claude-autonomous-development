@@ -11,9 +11,9 @@ have_godot || exit 0
 
 file="$(jq -r '.tool_input.file_path // empty' <<<"$input" 2>/dev/null)"
 [[ -z "$file" ]] && exit 0
-rel="${file#"$PROJECT"/}"
+rel="$(strip_root "$PROJECT" "$file")"
 case "$rel" in
-  /*|addons/godot_kit/*|.godot/*|.test_traces/*|.dev_bridge/*|*.kit-new|*.kit-old) exit 0 ;;
+  /*|[A-Za-z]:*|addons/godot_kit/*|.godot/*|.test_traces/*|.dev_bridge/*|*.kit-new|*.kit-old) exit 0 ;;
 esac
 
 case "$rel" in
