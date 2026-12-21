@@ -354,11 +354,14 @@ def merge_settings(plan: Plan, cfg: dict) -> None:
             "Bash(git config core.hooksPath *)", "Bash(git config gk.review *)", "Bash(git config gk.reviewModel *)",
             "Edit(/addons/godot_kit/**)", "Edit(/tools/gk/**)", "Edit(/.githooks/**)", "Edit(/.godot/**)",
             "Edit(/.godot-kit/rubric.md)", "Edit(/.godot-kit/rubric.local.md)", "Edit(/.godot-kit/manifest.json)",
-            "Edit(/.claude/settings.json)"]
+            "Edit(/.claude/settings.json)", "Bash(butler login *)", "Bash(butler login)", "Bash(butler logout *)",
+            "Bash(butler logout)"]
+    # Uploads are outward-facing: always prompt, even if an allow rule would match.
+    ask = ["Bash(tools/gk/publish_itch.sh)", "Bash(tools/gk/publish_itch.sh *)", "Bash(butler push *)"]
     deny += [f"Edit(/{v.strip('/')}/**)" for v in cfg.get("vendored_addons", [])]
     perms = settings.setdefault("permissions", {})
     added = 0
-    for key, rules in (("allow", allow), ("deny", deny)):
+    for key, rules in (("allow", allow), ("ask", ask), ("deny", deny)):
         existing = perms.setdefault(key, [])
         for rule in rules:
             if rule not in existing:

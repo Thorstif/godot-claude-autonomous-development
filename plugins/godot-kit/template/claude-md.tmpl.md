@@ -23,6 +23,7 @@ Run these yourself. Never ask the human to press Play to check something you can
 | Load every scene | `tools/gk/scenario.sh smoke_all_scenes` |
 | Scripted play-through with screenshots | `tools/gk/scenario.sh <name>` (`--grid`, `RES=390x844` for phone portrait) |
 | Release export | `tools/gk/export.sh` (preset "{{export_preset}}") |
+| Upload to itch.io (optional) | `/godot-kit:publish-itch`. Only when the user asks, with their go-ahead for each upload. Never run `butler login` or handle itch.io API keys |
 {{#if native}}
 | Native build / tests | `tools/gk/native.sh build`, `tools/gk/native.sh test` |
 {{/if}}

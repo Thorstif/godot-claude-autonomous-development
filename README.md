@@ -29,6 +29,7 @@ Requirements where Claude runs: `bash`, `jq`, `python3`, `git` and Godot 4.5+ on
 | `/godot-kit:verify` | Full gate: native build, check, tests, smoke, visual scenarios with screenshots looked at |
 | `/godot-kit:scenario <name>` | Write, run or debug a play-through scenario |
 | `/godot-kit:update` | Bring a project's kit files up to the installed plugin version |
+| `/godot-kit:publish-itch [channel]` | Optional: upload builds to itch.io with butler. Walks you through the one-time setup, does a dry run, and uploads only after you confirm (you run this one; Claude won't start it on its own) |
 | `/godot-kit:upgrade-godot <version>` | Try a new Godot release on a branch and report what breaks (you run this one; Claude won't start it on its own) |
 | `godot-kit:godot-docs` agent | Checks APIs against the class reference for the pinned version |
 
@@ -54,10 +55,35 @@ The project's settings. Edit them, then run `/godot-kit:update` to re-render the
 | `vendored_addons` | Third-party addons: never checked, never edited by Claude |
 | `native.{enabled,kind,paths,build,test}` | Native C++: shell commands for build and tests, run by the Stop hook when native files change |
 | `export.{preset,output}` | Default for `tools/gk/export.sh` |
+| `itch.{project,channels}` | Optional itch.io publishing: `"user/game"` from the page URL, and `{channel, preset, output}` per platform. See below |
 | `smoke.{scene_roots,exclude_dirs,skip,run_frames}` | What the smoke scenario loads |
 | `review.{claude_commits,human_commits,model}` | `block`/`off` for Claude's commits; `advise`/`block`/`off` for yours (git hook); reviewer model. Both default to `off`. After changing either one, run `/godot-kit:update`. It enables the git hook and adds the review rules to `CLAUDE.md` |
 | `gates.stop` | What must pass before Claude finishes a turn: `check+test`, `check` or `off` |
 | `collaboration` | `drive` (Claude implements) or `pair` (Claude writes tests and stubs for core logic, you implement) |
+
+## Publishing to itch.io (optional)
+
+`tools/gk/publish_itch.sh` exports each platform and uploads it with [butler](https://itch.io/docs/butler/), itch.io's upload tool. Run `/godot-kit:publish-itch` and Claude walks you through the setup. These are the steps only you can do:
+
+1. **Create the page** at https://itch.io/game/new. butler can't create one. Leave it as a Draft until you're ready. For a web game, set *Kind of project* to **HTML**.
+2. **Install butler** from https://itchio.itch.io/butler, put its folder on PATH, then check `butler version` in a new terminal.
+3. **Log in** with `butler login` in your own terminal. It opens the browser. On CI, set `BUTLER_API_KEY` instead. Claude never logs in or handles keys.
+4. **Export presets and templates**: create a preset per platform once in the editor (Project > Export), and install the export templates for your Godot version.
+5. **Config** in `.godot-kit.json`:
+   ```json
+   "itch": {
+     "project": "yourname/your-game",
+     "channels": [
+       {"channel": "html5", "preset": "Web", "output": "build/web/index.html"},
+       {"channel": "windows", "preset": "Windows Desktop", "output": "build/windows/game.exe"}
+     ]
+   }
+   ```
+   Channel names containing `windows`, `linux`, `mac` or `android` tag the platform on itch.io.
+
+After the **first** web upload, open the page's *Edit game* screen. Tick *This file will be played in the browser* and set the embed size. If the Web preset has *Thread Support* on, also tick *SharedArrayBuffer support*.
+
+Every upload asks for your permission: the script is on the project's `ask` list, and uncommitted changes are refused unless you pass `--allow-dirty`. `--dry-run` shows what would be uploaded.
 
 ## Developing the kit
 
