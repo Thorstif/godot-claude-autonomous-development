@@ -121,7 +121,7 @@ Say which checks you ran. Never weaken a check to make it pass: don't delete or 
 
 **Ask first:** new autoloads, addons or dependencies; `project.godot` or export preset changes; Resource schema changes that existing `.tres` files rely on; {{#unless profile=jam}}gameplay and balance decisions; {{/unless}}{{#if profile=addon}}public API changes; {{/if}}deleting files you didn't create; Godot version changes (use `/godot-kit:upgrade-godot`).
 
-**Never:** `git push`, force-push or rewrite history; edit vendored addons ({{vendored_addons}}), `.godot/`, or the kit's own files (`addons/godot_kit/`, `tools/gk/`, `.godot-kit/rubric.md`; they're updated with `/godot-kit:update`); disable or delete a failing test to get green; bypass the commit review.
+**Never:** `git push`, force-push or rewrite history; edit vendored addons ({{vendored_addons}}), `.godot/`, or the kit's own files (`addons/godot_kit/`, `tools/gk/`, `.godot-kit/rubric.md`; they're updated with `/godot-kit:update`); disable or delete a failing test to get green; bypass the commit review; change `core.hooksPath` or the `gk.*` git settings. To read them, use `git config --get <key>`: the form without `--get` is denied, along with any command chained to it.
 
 When you hit an "ask first" item mid-task, finish everything else, then ask once with a concrete proposal.
 {{#if collaboration=pair}}

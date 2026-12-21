@@ -351,7 +351,6 @@ def merge_settings(plan: Plan, cfg: dict) -> None:
              "Bash(godot --headless *)", "Bash(godot --path . *)", "Bash(godot --version)", "Bash(xvfb-run *)",
              "Bash(git status *)", "Bash(git diff *)", "Bash(git log *)", "Bash(git add *)", "Bash(git commit *)"]
     deny = ["Bash(git push *)", "Bash(git reset --hard *)", "Bash(git commit --no-verify *)", "Bash(git commit -n *)",
-            "Bash(git config core.hooksPath *)", "Bash(git config gk.review *)", "Bash(git config gk.reviewModel *)",
             "Edit(/addons/godot_kit/**)", "Edit(/tools/gk/**)", "Edit(/.githooks/**)", "Edit(/.godot/**)",
             "Edit(/.godot-kit/rubric.md)", "Edit(/.godot-kit/rubric.local.md)", "Edit(/.godot-kit/manifest.json)",
             "Edit(/.claude/settings.json)", "Bash(butler login *)", "Bash(butler login)", "Bash(butler logout *)",
@@ -359,6 +358,13 @@ def merge_settings(plan: Plan, cfg: dict) -> None:
     # Uploads are outward-facing: always prompt, even if an allow rule would match.
     ask = ["Bash(tools/gk/publish_itch.sh)", "Bash(tools/gk/publish_itch.sh *)", "Bash(butler push *)"]
     deny += [f"Edit(/{v.strip('/')}/**)" for v in cfg.get("vendored_addons", [])]
+    # Turning the git hooks or the review off. When a trailing " *" is a rule's only wildcard it also matches
+    # nothing after it (so the bare `git config core.hooksPath` read is denied); with a second wildcard it
+    # doesn't, hence "KEY*" for unset. `git config --get` must stay free, so no "git config * KEY".
+    for key in ("core.hooksPath", "gk.review", "gk.reviewModel"):
+        deny += [f"Bash(git config {key} *)", f"Bash(git config *unset* {key}*)", f"Bash(git -c {key}=*)"]
+        deny += [f"Bash(git config {form} {key} *)" for form in
+                 ("set", "set *", "--local", "--global", "--system", "--worktree", "*--add", "*--replace-all")]
     perms = settings.setdefault("permissions", {})
     added = 0
     for key, rules in (("allow", allow), ("ask", ask), ("deny", deny)):
