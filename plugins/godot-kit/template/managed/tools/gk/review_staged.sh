@@ -28,10 +28,15 @@ if [[ $relevant -eq 0 ]]; then
 fi
 
 hash="$(git diff --cached --binary | sha256sum | cut -d' ' -f1)"
+# The stamp is "<hash> <model> <time>". Claude's commit hook reviews first; git's own
+# pre-commit hook then runs inside that `git commit` and finds the pass here.
 stamp="$(git rev-parse --git-path gk-review-pass)"
-if [[ -f "$stamp" && "$(cat "$stamp")" == "$hash" ]]; then
-  echo "review: this staged content already passed review"
-  exit 0
+if [[ -f "$stamp" ]]; then
+  read -r passed_hash passed_model passed_at < "$stamp" || true
+  if [[ "${passed_hash:-}" == "$hash" ]]; then
+    echo "review: not run again; this exact staged content was reviewed and passed${passed_model:+ by $passed_model}${passed_at:+ at $passed_at}"
+    exit 0
+  fi
 fi
 
 # --- 1. Deterministic checks (fast, free) ------------------------------------
@@ -80,7 +85,8 @@ fi
 
 model="$(git config --get gk.reviewModel || cfg '.review.model' sonnet)"
 rubric="$(mktemp)"
-trap 'rm -f "$rubric"' EXIT
+errors="$(mktemp)"
+trap 'rm -f "$rubric" "$errors"' EXIT
 cat .godot-kit/rubric.md > "$rubric" 2>/dev/null || { echo "review: .godot-kit/rubric.md missing (run /godot-kit:update)"; exit 3; }
 if [[ -s .godot-kit/rubric.local.md ]]; then
   printf '\n\n## Project-specific rules\n\n' >> "$rubric"
@@ -99,11 +105,13 @@ result="$(git diff --cached | GK_REVIEWER=1 claude -p \
   --max-turns 30 \
   --append-system-prompt-file "$rubric" \
   --output-format json \
-  --json-schema "$schema" 2>&1)"
+  --json-schema "$schema" 2>"$errors")"
+# stderr stays out of $result: a CLI warning ahead of the JSON would make it unparseable.
 
 if ! jq -e '.structured_output.verdict' >/dev/null 2>&1 <<<"$result" || [[ "$(jq -r '.is_error // false' <<<"$result")" == "true" ]]; then
   echo "review: reviewer failed or returned no verdict:"
-  echo "$result" | tail -10
+  tail -5 "$errors"
+  echo "$result" | tail -c 2000
   exit 3
 fi
 
@@ -120,5 +128,5 @@ fi
 
 echo "review: PASS ($model)"
 jq -r '.notes[] | "- note: \(.)"' <<<"$review"
-printf '%s' "$hash" > "$stamp"
+printf '%s %s %s\n' "$hash" "$model" "$(date '+%H:%M:%S')" > "$stamp"
 exit 0

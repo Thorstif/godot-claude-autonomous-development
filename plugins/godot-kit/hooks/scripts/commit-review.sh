@@ -28,7 +28,13 @@ fi
 
 out="$(tools/gk/review_staged.sh 2>&1)"
 case $? in
-  0) exit 0 ;;
+  0)
+    # A passing hook's plain output never reaches Claude, so pass the result as context
+    # (no permissionDecision: the commit still goes through the normal permission flow).
+    jq -n --arg ctx "godot-kit commit review ran before this commit:"$'\n'"$out" \
+      '{hookSpecificOutput: {hookEventName: "PreToolUse", additionalContext: $ctx}}'
+    exit 0
+    ;;
   1) deny "$out"$'\n\n'"Fix the blocking findings, re-stage, and commit again. If you disagree with a finding after one retry, stop and ask the human instead of working around it." ;;
   *) deny "Commit review could not run, so the commit is on hold:"$'\n'"$out"$'\n'"Tell the human; don't retry." ;;
 esac
